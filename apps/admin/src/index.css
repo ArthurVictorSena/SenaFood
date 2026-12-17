@@ -1,0 +1,4 @@
+@import "tailwindcss";
+
+/* Cores e fontes vêm do pacote compartilhado: os dois sites têm a mesma identidade */
+@import "../../../packages/ui/src/tema.css";

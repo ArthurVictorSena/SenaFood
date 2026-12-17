@@ -1,0 +1,18 @@
+/* =============================================================
+   TEMA DO SENAFOOD — usado pelo site do cliente E pelo painel admin.
+   Cada variável --color-* vira classe do Tailwind automaticamente:
+   --color-marca  →  bg-marca, text-marca, border-marca...
+   Mudou aqui, muda nos dois sites.
+   ============================================================= */
+
+/* Faz o Tailwind procurar classes também nos componentes deste pacote
+   (sem isso, o estilo dos componentes compartilhados não seria gerado) */
+@source "../src";
+
+@theme {
+  --color-marca: #e8590c;
+  --color-marca-escura: #c2410c;
+  --color-marca-clara: #fff4ec;
+
+  --font-sans: "Inter", system-ui, sans-serif;
+}

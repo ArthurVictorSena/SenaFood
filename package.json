@@ -1,0 +1,14 @@
+{
+  "name": "senafood",
+  "private": true,
+  "description": "Cardápio online com pedidos de entrega + painel de gestão",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:cliente": "npm run dev --workspace=apps/cliente",
+    "dev:admin": "npm run dev --workspace=apps/admin",
+    "build": "npm run build --workspaces --if-present"
+  }
+}

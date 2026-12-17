@@ -1,0 +1,17 @@
+# Dependências (são baixadas com "npm install", não vão para o GitHub)
+node_modules/
+
+# Arquivos gerados pelo build
+dist/
+
+# Variáveis de ambiente (senhas, chaves) — NUNCA sobem para o GitHub
+.env
+.env.*
+!.env.example
+
+# Logs e sistema
+*.log
+.DS_Store
+
+# Pasta criada por extensão do VS Code (não faz parte do projeto)
+.github/modernize/

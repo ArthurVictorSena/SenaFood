@@ -1,0 +1,13 @@
+{
+  "name": "@senafood/shared",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Tipos e regras sem interface, usados pelo cliente, pelo admin e pela API",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

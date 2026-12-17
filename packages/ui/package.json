@@ -1,0 +1,14 @@
+{
+  "name": "@senafood/ui",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Componentes visuais compartilhados entre o site do cliente e o painel admin",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "peerDependencies": {
+    "motion": "*",
+    "react": "*"
+  }
+}
