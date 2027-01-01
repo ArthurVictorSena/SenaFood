@@ -116,6 +116,11 @@ packages/
 
 `apps/` são as aplicações que rodam; `packages/` são as peças que elas importam. As telas nunca acessam dados diretamente: chamam funções de `services/`, que conversam com a API.
 
+Dois arquivos da raiz estão no repositório de propósito:
+
+- **[`.gitignore`](.gitignore):** quem clona o projeto recebe as mesmas regras e não envia sem querer o `node_modules/`, o `dist/` ou um `.env` com senhas.
+- **[`CLAUDE.md`](CLAUDE.md):** reúne as convenções, as regras de negócio e as decisões do projeto, e mostra como o contexto foi passado para a IA (ver [Uso de IA no desenvolvimento](#uso-de-ia-no-desenvolvimento)).
+
 ---
 
 ## Como rodar localmente
@@ -176,6 +181,29 @@ Os erros voltam em JSON, com uma mensagem em português pronta para mostrar na t
 - **Dados na memória:** reiniciar a API apaga os pedidos novos e desfaz as edições do cardápio, e todos os visitantes compartilham os mesmos dados.
 - **Uma instância só:** os avisos em tempo real dependem de a API rodar num único processo (ver a decisão sobre SSE).
 - **Próximos passos:** publicar a versão online.
+
+---
+
+## Uso de IA no desenvolvimento
+
+O projeto foi desenvolvido com o **[Claude Code](https://claude.com/claude-code)** (Anthropic), usado como par de programação e consultor técnico.
+
+**Papel da IA**
+- Escrever e revisar código, sempre com comentários em português explicando os conceitos usados (estado no React, efeitos, canais SSE…)
+- Apresentar alternativas com **prós e contras** antes de cada decisão: polling × SSE × WebSocket, banco de dados × memória, lugares possíveis para hospedar
+- Conferir a documentação das bibliotecas, que estão em versões muito recentes, em vez de supor como elas funcionam
+
+**Papel do autor**
+- Definir o produto e tomar as decisões. Por exemplo: não usar banco de dados, para o projeto ficar no ar sem manutenção; trocar o polling por SSE ao perceber que o painel parecia lento; adiar o login do painel; não bloquear pedidos fora do horário, para quem avalia o projeto conseguir testar
+- Testar cada tela no navegador e pedir os ajustes de uso e de visual
+- Revisar o que entrava no repositório
+
+**Como o resultado foi conferido**
+- `npm run build` compila os três projetos e confere os tipos do TypeScript antes de cada envio
+- A API foi testada com requisições manuais (`curl`), tentando burlar as regras: preço falso enviado pelo navegador, bairro digitado errado, pular etapas do pedido, abaixo do pedido mínimo, JSON inválido
+- Os commits feitos com a IA trazem a linha `Co-Authored-By`
+
+O arquivo [`CLAUDE.md`](CLAUDE.md) é o "caderno" que a IA lê no começo de cada sessão: convenções de código, regras de negócio e as decisões tomadas, com data. Ele fica no repositório de propósito, para mostrar como o contexto foi passado para a ferramenta.
 
 ---
 

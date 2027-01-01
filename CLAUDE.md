@@ -80,14 +80,12 @@ npm run lint --workspace=apps/cliente   # oxlint (também apps/admin, apps/api)
 
 - Fotos do Pexels via `fotoPexels(id, largura?, altura?)` em `packages/shared/src/imagens.ts` (pede ao Pexels a versão comprimida/recortada). Usado pelo cardápio da API e pela capa do cliente.
 - `imagemUrl: null` mostra um ícone no lugar (`ImagemProduto`).
-- Evitar fotos com **marca de outro restaurante** (a do Duplo Bacon, Pexels 11264609, tem "@30burgueria" no papel → trocar no futuro).
 - O Pexels bloqueia acesso automatizado às páginas (403); só os links diretos `images.pexels.com/photos/<id>/pexels-photo-<id>.jpeg` funcionam. Se o padrão falhar, pedir ao usuário o "endereço da imagem".
 
 ## Hospedagem
 
 - **Decidido em 2026-12-21: SEM banco de dados.** O usuário quer publicar e "nunca mais mexer"; planos gratuitos de banco/servidor hibernam ou mudam de regra.
 - **Decidido em 2026-12-21:** os dois sites conversam por uma **API Node com os dados só na memória** (reiniciou = volta aos 8 pedidos de exemplo). "Não precisa salvar, é para demonstração."
-- **Em aberto: como publicar online.** (a) API em memória num servidor **sempre ligado** (ex.: Render grátis: dorme após ~15 min, 1ª visita espera ~1 min, memória zera ao dormir, todos os visitantes compartilham os pedidos; avisar no site "ligando o servidor...") ou (b) modo demo sem servidor, com localStorage (cliente e admin no mesmo domínio). **Vercel serverless NÃO serve** para dados em memória (cada requisição pode cair numa cópia diferente).
 - CORS: `ORIGENS_PERMITIDAS` (separadas por vírgula) na API; sem ela, só `localhost:5173` e `5174`. Sites usam `VITE_API_URL`.
 - README explica os trade-offs. Repositório público; README com links da versão online e GIF.
 - GitHub Pages + BrowserRouter exige `basename`/fallback (ou HashRouter) — resolver no deploy.
@@ -111,9 +109,3 @@ Feito na API (`apps/api`):
 - `dados/avisos.ts` = "sinos" genéricos (`criarSino<T>()` → `sinoPedidos`, `sinoProdutos`, com `ouvir`/`tocar`); os repositórios tocam ao salvar/atualizar. `rotas/comum.ts` = `abrirCanal(c, { sino, evento, filtro?, inicial? })` (SSE; `onAbort` cancela a inscrição), `lerCorpo`, `idDoEndereco`.
 - `dados/pedidos.ts` = repositório em memória (limite 200 pedidos); `dados/pedidosExemplo.ts` = 8 exemplos (#1001–#1008) recriados a cada vez que a API liga, com telefones claramente falsos `(11) 90000-000X` (o painel tem botões de ligar/WhatsApp; nunca usar números que pareçam reais); `dados/cardapio.ts` = cardápio (saiu do cliente).
 - Testado com curl (2026-12-21): preço falso ignorado, bairro digitado errado ignorado (usa o do ViaCEP), troco descartado fora do dinheiro, mínimo, transição proibida, 404, JSON inválido, CORS.
-
-README.md (raiz, 2026-12-21): escrito para recrutadores/devs — funcionalidades, diagrama mermaid, decisões técnicas com custos, como rodar, tabela da API, limitações. Autor preenchido (nome + GitHub). Faltam dois `<!-- TODO -->`: link online + GIF (depois do deploy) e o LinkedIn do usuário. **Ao mudar uma decisão ou rota, atualizar o README junto.**
-
-Próximos: decidir a publicação online → preencher os TODOs do README (link, GIF, LinkedIn).
-
-Pendências: a pasta `.github/modernize/` é de uma extensão do VS Code (vscjava.migrate-java-to-azure), não do projeto — já está no `.gitignore`. Tudo commitado e enviado para o GitHub (`origin/main`) em 2027-01-01.
