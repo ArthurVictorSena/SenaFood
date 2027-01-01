@@ -8,6 +8,23 @@ São três aplicações que conversam entre si: o **site do cliente**, o **paine
 
 ---
 
+## Sobre o projeto
+
+Criei este projeto para o meu **portfólio**. Escolhi um cardápio online porque é uma ideia simples de entender, mas com problemas reais para resolver: preço, taxa de entrega, status do pedido e duas telas que precisam estar sempre em sincronia.
+
+Ele também serviu para eu continuar testando o **vibe coding**, que é desenvolver em conversa com uma IA. Conto como foi em [Uso de IA no desenvolvimento](#uso-de-ia-no-desenvolvimento).
+
+Algumas decisões que tomei pelo caminho:
+
+- **Sem banco de dados**, para o projeto ficar no ar sem manutenção
+- **Atualização em tempo real (SSE)**, porque a primeira versão, que consultava a API a cada 5 segundos, parecia lenta
+- **Painel sem login por enquanto**, já que todos os dados são fictícios
+- **Pedidos liberados fora do horário**, para quem estiver avaliando conseguir testar a qualquer hora
+
+Os motivos e os custos das escolhas técnicas estão em [Decisões técnicas](#decisões-técnicas).
+
+---
+
 ## O que dá para fazer
 
 **Site do cliente**
