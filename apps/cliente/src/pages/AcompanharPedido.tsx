@@ -5,12 +5,12 @@ import {
   type Pedido,
   type StatusPedido,
 } from "@senafood/shared";
-import { Bike, ChefHat, CircleCheck, House, Receipt } from "lucide-react";
+import { Bike, ChefHat, CircleCheck, CircleX, House, Receipt } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { useRolarParaTopo } from "../hooks/useRolarParaTopo";
-import { buscarPedido } from "../services/pedidos";
+import { buscarPedido, ouvirPedido } from "../services/pedidos";
 
 // As etapas que aparecem na linha do tempo (CANCELADO fica de fora: é um desvio, não uma etapa)
 const ETAPAS: { status: StatusPedido; icone: ReactNode }[] = [
@@ -29,18 +29,75 @@ export function AcompanharPedido() {
   // Três situações possíveis, cada uma com um valor:
   // undefined = ainda carregando · null = não encontrado · Pedido = encontrado
   const [pedido, setPedido] = useState<Pedido | null | undefined>(undefined);
+  // true quando a última conversa com a API falhou (ela está desligada, por exemplo)
+  const [semConexao, setSemConexao] = useState(false);
 
+  // ATUALIZAÇÃO NA HORA, sem recarregar a página:
+  // 1. busca o pedido uma vez (para saber se ele existe)
+  // 2. abre um "canal" com a API e fica na linha: quando o restaurante muda
+  //    o status no painel, a API avisa por esse canal no mesmo instante.
+  // (Antes a página perguntava a cada 5 s: "polling". O canal é mais rápido
+  //  e só usa a rede quando algo realmente muda.)
   useEffect(() => {
     let cancelado = false;
-    buscarPedido(Number(id)).then((encontrado) => {
-      if (!cancelado) setPedido(encontrado);
-    });
+    let fecharCanal: (() => void) | undefined;
+    let novaTentativa: ReturnType<typeof setTimeout> | undefined;
+
+    function conectar() {
+      buscarPedido(Number(id))
+        .then((encontrado) => {
+          if (cancelado) return;
+          setPedido(encontrado);
+          setSemConexao(false);
+          if (!encontrado) return; // não existe: não há o que acompanhar
+
+          fecharCanal = ouvirPedido(
+            Number(id),
+            // Chegou um aviso: troca o pedido da tela pelo novo
+            (atualizado) => setPedido(atualizado),
+            (situacao) => {
+              setSemConexao(situacao !== "conectado");
+              // A API recusou o canal (por exemplo: ela reiniciou, a memória
+              // zerou e este pedido sumiu). Começa de novo pelo passo 1, que
+              // descobre se o pedido ainda existe.
+              if (situacao === "encerrado") {
+                fecharCanal?.();
+                novaTentativa = setTimeout(conectar, 3000);
+              }
+            },
+          );
+        })
+        .catch(() => {
+          // API desligada: avisa e tenta de novo daqui a 5 s
+          if (cancelado) return;
+          setSemConexao(true);
+          novaTentativa = setTimeout(conectar, 5000);
+        });
+    }
+
+    conectar();
+
+    // Limpeza: ao sair da página, desliga o canal e as tentativas pendentes
     return () => {
       cancelado = true;
+      fecharCanal?.();
+      clearTimeout(novaTentativa);
     };
   }, [id]);
 
   if (pedido === undefined) {
+    if (semConexao) {
+      return (
+        <div className="mx-auto max-w-md px-4 py-24 text-center">
+          <h1 className="text-xl font-semibold text-stone-900">
+            Não foi possível carregar o pedido
+          </h1>
+          <p className="mt-2 text-stone-500">
+            O servidor não respondeu. Tentando de novo a cada 5 segundos...
+          </p>
+        </div>
+      );
+    }
     return (
       <div className="mx-auto mt-10 h-96 max-w-3xl animate-pulse rounded-xl bg-stone-200/70" />
     );
@@ -70,6 +127,19 @@ export function AcompanharPedido() {
   );
   const primeiroNome = pedido.cliente.nome.split(" ")[0];
   const { cliente } = pedido;
+  const cancelado = pedido.status === "CANCELADO";
+
+  // Título e mensagem do topo mudam conforme o andamento
+  const titulo = cancelado
+    ? `Pedido #${pedido.id} cancelado`
+    : pedido.status === "ENTREGUE"
+      ? `Pedido #${pedido.id} entregue!`
+      : `Pedido #${pedido.id} recebido!`;
+  const mensagem = cancelado
+    ? "Se tiver alguma dúvida, entre em contato com o restaurante."
+    : pedido.status === "ENTREGUE"
+      ? `Bom apetite, ${primeiroNome}!`
+      : `Obrigado, ${primeiroNome}! Esta página se atualiza sozinha conforme o restaurante prepara seu pedido.`;
 
   return (
     <div className="mx-auto max-w-3xl px-4 pt-8 pb-16">
@@ -81,20 +151,30 @@ export function AcompanharPedido() {
           initial={{ scale: 0.5, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: "spring", stiffness: 260, damping: 18 }}
-          className="rounded-full bg-green-100 p-3 text-green-600"
+          className={`rounded-full p-3 ${cancelado ? "bg-red-100 text-red-600" : "bg-green-100 text-green-600"}`}
         >
-          <CircleCheck size={40} />
+          {cancelado ? <CircleX size={40} /> : <CircleCheck size={40} />}
         </motion.div>
         <h1 className="mt-4 text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
-          Pedido #{pedido.id} recebido!
+          {titulo}
         </h1>
-        <p className="mt-2 text-stone-500">
-          Obrigado, {primeiroNome}! O restaurante já recebeu seu pedido.
-        </p>
+        <p className="mt-2 max-w-md text-stone-500">{mensagem}</p>
       </div>
 
-      {/* ---------- Linha do tempo ---------- */}
-      <section className="mt-8 rounded-xl bg-white p-5 ring-1 ring-stone-200 sm:p-6">
+      {/* Perdeu a conexão no meio do caminho: avisa, mas mantém o pedido na tela */}
+      {semConexao && (
+        <p
+          role="status"
+          className="mt-6 rounded-lg bg-amber-50 px-4 py-2.5 text-center text-sm text-amber-800"
+        >
+          Sem conexão com o servidor. O status pode estar desatualizado; tentando de novo...
+        </p>
+      )}
+
+      {/* ---------- Linha do tempo (não aparece em pedido cancelado) ---------- */}
+      <section
+        className={`mt-8 rounded-xl bg-white p-5 ring-1 ring-stone-200 sm:p-6 ${cancelado ? "hidden" : ""}`}
+      >
         <h2 className="sr-only">Andamento do pedido</h2>
         <ol className="grid grid-cols-4 gap-2">
           {ETAPAS.map((etapa, indice) => {

@@ -2,6 +2,7 @@ import { formatarPreco } from '@senafood/shared'
 import { Bike, CalendarDays, Clock, Star, Wallet } from 'lucide-react'
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
+import { useFuncionamento } from '../hooks/useFuncionamento'
 import type { Restaurante } from '../services/restaurante'
 
 type Props = {
@@ -46,7 +47,7 @@ export function CapaRestaurante({ restaurante }: Props) {
               <h1 className="text-2xl font-bold tracking-tight sm:text-4xl">{restaurante.nome}</h1>
               <p className="mt-1 hidden max-w-md text-white/75 sm:block">{restaurante.slogan}</p>
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-                <StatusLoja aberto={restaurante.aberto} />
+                <StatusLoja />
                 <span className="flex items-center gap-1 text-white/80">
                   <Star size={15} className="fill-amber-400 text-amber-400" />
                   <strong className="font-semibold text-white">
@@ -80,8 +81,11 @@ export function CapaRestaurante({ restaurante }: Props) {
   )
 }
 
-// Cores pensadas para aparecer SOBRE a foto escura da capa
-function StatusLoja({ aberto }: { aberto: boolean }) {
+// Selo "Aberto agora" / "Fechado · Abre hoje às 18h", calculado pelo horário de São Paulo.
+// Cores pensadas para aparecer SOBRE a foto escura da capa.
+function StatusLoja() {
+  const { aberto, aviso } = useFuncionamento()
+
   return aberto ? (
     <span className="flex items-center gap-1.5 rounded-full bg-green-500/20 px-2.5 py-0.5 font-medium text-green-300">
       {/* animate-ping: um "pulso" discreto no ponto verde, indicando "ao vivo" */}
@@ -94,7 +98,7 @@ function StatusLoja({ aberto }: { aberto: boolean }) {
   ) : (
     <span className="flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 font-medium text-white/70">
       <span className="h-2 w-2 rounded-full bg-white/50" />
-      Fechado
+      Fechado · {aviso}
     </span>
   )
 }

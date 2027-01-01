@@ -2,6 +2,7 @@ import { formatarPreco } from '@senafood/shared'
 import { Clock, ShoppingBag } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Link } from 'react-router'
+import { useFuncionamento } from '../hooks/useFuncionamento'
 import { restaurante } from '../services/restaurante'
 import { calcularSubtotal, contarItens, useCarrinho } from '../store/carrinho'
 import { CampoBusca } from './CampoBusca'
@@ -12,6 +13,8 @@ export function Cabecalho() {
   const totalItens = useCarrinho((estado) => contarItens(estado.itens))
   const subtotal = useCarrinho((estado) => calcularSubtotal(estado.itens))
   const abrirCarrinho = useCarrinho((estado) => estado.abrir)
+  // Aberto ou fechado AGORA, pelo horário de funcionamento (se atualiza sozinho)
+  const funcionamento = useFuncionamento()
 
   return (
     // sticky + top-0: o cabeçalho "gruda" no topo ao rolar a página.
@@ -36,8 +39,9 @@ export function Cabecalho() {
           {/* Status e tempo: só em telas grandes, onde sobra espaço */}
           <div className="hidden items-center gap-4 text-sm text-stone-600 xl:flex">
             <span className="flex items-center gap-1.5">
-              <span className={`h-2 w-2 rounded-full ${restaurante.aberto ? 'bg-green-500' : 'bg-stone-400'}`} />
-              {restaurante.aberto ? 'Aberto' : 'Fechado'}
+              <span className={`h-2 w-2 rounded-full ${funcionamento.aberto ? 'bg-green-500' : 'bg-stone-400'}`} />
+              {/* title: ao passar o mouse, mostra quando abre (ou até quando fica aberto) */}
+              <span title={funcionamento.aviso}>{funcionamento.aberto ? 'Aberto' : 'Fechado'}</span>
             </span>
             <span className="flex items-center gap-1.5">
               <Clock size={15} /> {restaurante.tempoEntrega}

@@ -1,37 +1,29 @@
-import { STATUS_PEDIDO } from '@senafood/shared'
-import { Botao } from '@senafood/ui'
-import { motion } from 'motion/react'
+import { Navigate, Route, Routes } from 'react-router'
+import { MenuLateral } from './components/MenuLateral'
+import { GerenciarCardapio } from './pages/GerenciarCardapio'
+import { QuadroPedidos } from './pages/QuadroPedidos'
 
-// Tela provisória do painel admin: usa o MESMO Botao e os MESMOS status
-// do pacote compartilhado que o site do cliente usa.
-
+// Esqueleto do painel: o menu existe em todas as páginas, e o <Routes>
+// escolhe qual página mostrar de acordo com o endereço.
+// (Sem login por enquanto: o painel abre direto nos pedidos.)
 function App() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-stone-100 text-stone-800">
-      <motion.div
-        className="flex flex-col items-center gap-6"
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.25, ease: 'easeOut' }}
-      >
-        <h1 className="text-3xl font-bold">
-          SenaFood <span className="text-marca">Painel</span>
-        </h1>
-
-        <ul className="flex flex-wrap justify-center gap-2">
-          {STATUS_PEDIDO.map((status) => (
-            <li key={status} className="rounded-full bg-marca-clara px-3 py-1 text-sm text-marca-escura">
-              {status}
-            </li>
-          ))}
-        </ul>
-
-        <div className="flex gap-3">
-          <Botao>Entrar</Botao>
-          <Botao variante="secundario">Esqueci a senha</Botao>
-        </div>
-      </motion.div>
-    </main>
+    <div className="min-h-screen bg-stone-50 text-stone-800">
+      <MenuLateral />
+      {/* lg:pl-60 abre espaço para o menu, que no computador fica fixo à esquerda */}
+      <main className="lg:pl-60">
+        <Routes>
+          {/* Quem abrir o endereço "/" é mandado para /pedidos.
+              replace: troca o endereço no histórico, então o "voltar" do navegador
+              não fica preso indo e voltando entre "/" e "/pedidos". */}
+          <Route path="/" element={<Navigate to="/pedidos" replace />} />
+          <Route path="/pedidos" element={<QuadroPedidos />} />
+          <Route path="/cardapio" element={<GerenciarCardapio />} />
+          {/* Qualquer outro endereço também cai nos pedidos */}
+          <Route path="*" element={<Navigate to="/pedidos" replace />} />
+        </Routes>
+      </main>
+    </div>
   )
 }
 

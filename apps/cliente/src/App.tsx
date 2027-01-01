@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router'
 import { Cabecalho } from './components/Cabecalho'
 import { CarrinhoLateral } from './components/CarrinhoLateral'
+import { useCardapioAoVivo } from './hooks/useCardapioAoVivo'
 import { AcompanharPedido } from './pages/AcompanharPedido'
 import { Cardapio } from './pages/Cardapio'
 import { Checkout } from './pages/Checkout'
@@ -9,6 +10,9 @@ import { Checkout } from './pages/Checkout'
 // existem em todas as páginas, e o <Routes> escolhe qual página mostrar
 // de acordo com o endereço.
 function App() {
+  // Cardápio (e preços do carrinho) sempre iguais aos da API, em qualquer página
+  useCardapioAoVivo()
+
   return (
     <div className="min-h-screen bg-stone-50 text-stone-800">
       <Cabecalho />

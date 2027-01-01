@@ -1,6 +1,6 @@
 import { normalizarTexto, type Produto } from '@senafood/shared'
 import { SearchX } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { BarraCategorias } from '../components/BarraCategorias'
 import { CampoBusca } from '../components/CampoBusca'
@@ -8,40 +8,25 @@ import { CapaRestaurante } from '../components/CapaRestaurante'
 import { CardProduto } from '../components/CardProduto'
 import { Destaques } from '../components/Destaques'
 import { ResumoCarrinho } from '../components/ResumoCarrinho'
-import { buscarCardapio, type Cardapio as DadosCardapio } from '../services/cardapio'
 import { restaurante } from '../services/restaurante'
+import { useCardapio } from '../store/cardapio'
 
 export function Cardapio() {
+  // O cardápio vem do estado global (store/cardapio.ts), que o App mantém
+  // atualizado ao vivo: se o painel esgotar um produto, este card muda sozinho.
+  // null = ainda não chegou.
+  const cardapio = useCardapio((estado) => estado.cardapio)
+  const erro = useCardapio((estado) => estado.erro)
+
   // useState cria um "estado" local: [valorAtual, funçãoQueMudaOValor].
-  // Começa como null porque, ao abrir a página, os dados ainda não chegaram.
-  const [cardapio, setCardapio] = useState<DadosCardapio | null>(null)
-  const [erro, setErro] = useState(false)
-  const [categoriaAtiva, setCategoriaAtiva] = useState<number | null>(null)
+  // null = nenhuma categoria escolhida ainda (a primeira aparece marcada)
+  const [categoriaEscolhida, setCategoriaAtiva] = useState<number | null>(null)
+  const categoriaAtiva = categoriaEscolhida ?? cardapio?.categorias[0]?.id ?? null
 
   // A busca vem do endereço da página (/?busca=bacon), escrita pelo CampoBusca
   const [parametros] = useSearchParams()
   const busca = parametros.get('busca') ?? ''
   const termo = normalizarTexto(busca)
-
-  // useEffect roda código DEPOIS que a tela aparece. O [] no final significa
-  // "rode só uma vez, quando a página abrir". É o lugar certo para buscar dados.
-  useEffect(() => {
-    let cancelado = false // evita atualizar a tela se a pessoa já saiu da página
-
-    buscarCardapio()
-      .then((dados) => {
-        if (cancelado) return
-        setCardapio(dados)
-        setCategoriaAtiva(dados.categorias[0]?.id ?? null)
-      })
-      .catch(() => {
-        if (!cancelado) setErro(true)
-      })
-
-    return () => {
-      cancelado = true
-    }
-  }, [])
 
   function selecionarCategoria(id: number) {
     setCategoriaAtiva(id)
@@ -65,9 +50,10 @@ export function Cardapio() {
           <CampoBusca className="mb-6 sm:hidden" />
 
           {/* ---------- Conteúdo: erro, carregando, busca ou cardápio ---------- */}
+          {/* Some sozinho quando a API voltar: o useCardapioAoVivo continua tentando */}
           {erro && (
-            <p className="py-10 text-center text-stone-500">
-              Não foi possível carregar o cardápio. Tente novamente em instantes.
+            <p role="status" className="py-10 text-center text-stone-500">
+              Não foi possível carregar o cardápio. Tentando de novo...
             </p>
           )}
 

@@ -1,63 +1,44 @@
-import type { DadosEntrega, ItemPedido, Pedido } from '@senafood/shared'
-import type { ItemCarrinho } from '../store/carrinho'
+import { ErroApi, ouvirCanal, type NovoPedido, type Pedido, type SituacaoCanal } from '@senafood/shared'
+import { chamarApi, URL_API } from './api'
 
 // =============================================================
-// PEDIDOS — versão provisória, até a API existir.
+// PEDIDOS — agora quem guarda é a API.
 //
-// Os pedidos são guardados no localStorage do navegador para a página
-// de acompanhamento funcionar mesmo recarregando. Quando a API existir,
-// criarPedido vira um POST /pedidos e buscarPedido vira um GET /pedidos/:id,
-// e as telas não precisam mudar.
+// O site manda só o que o cliente ESCOLHEU (produtos, quantidades e
+// dados de entrega). Preços, taxa e total são calculados pela API e
+// voltam prontos no pedido criado.
 // =============================================================
 
-const CHAVE = 'senafood-pedidos'
-
-function lerPedidos(): Pedido[] {
-  try {
-    return JSON.parse(localStorage.getItem(CHAVE) ?? '[]') as Pedido[]
-  } catch {
-    return [] // se o conteúdo estiver corrompido, começa do zero em vez de quebrar
-  }
+/** Envia o pedido para a API (POST /pedidos) e devolve o pedido criado, já com número. */
+export function criarPedido(novoPedido: NovoPedido): Promise<Pedido> {
+  return chamarApi<Pedido>('/pedidos', {
+    method: 'POST',
+    // JSON.stringify transforma o objeto em texto para viajar pela rede
+    body: JSON.stringify(novoPedido),
+  })
 }
 
-type NovoPedido = {
-  cliente: DadosEntrega
-  itens: ItemCarrinho[]
-  taxaEntregaCentavos: number
-}
-
-export async function criarPedido({ cliente, itens, taxaEntregaCentavos }: NovoPedido): Promise<Pedido> {
-  await new Promise((resolver) => setTimeout(resolver, 700)) // simula o tempo do servidor
-
-  // Transforma os itens do carrinho em itens do pedido, COPIANDO nome e preço.
-  // (Na API real, o preço virá do banco de dados, não do navegador.)
-  const itensPedido: ItemPedido[] = itens.map((item) => ({
-    produtoId: item.produto.id,
-    nome: item.produto.nome,
-    precoUnitarioCentavos: item.produto.precoCentavos,
-    quantidade: item.quantidade,
-  }))
-
-  const subtotalCentavos = itensPedido.reduce((soma, i) => soma + i.precoUnitarioCentavos * i.quantidade, 0)
-
-  const pedidos = lerPedidos()
-  const pedido: Pedido = {
-    // Número sequencial: o primeiro pedido é o #1001
-    id: (pedidos.at(-1)?.id ?? 1000) + 1,
-    status: 'RECEBIDO',
-    cliente,
-    itens: itensPedido,
-    subtotalCentavos,
-    taxaEntregaCentavos,
-    totalCentavos: subtotalCentavos + taxaEntregaCentavos,
-    criadoEm: new Date().toISOString(),
-  }
-
-  localStorage.setItem(CHAVE, JSON.stringify([...pedidos, pedido]))
-  return pedido
-}
-
+/** Busca um pedido (GET /pedidos/:id). Devolve null se ele não existir. */
 export async function buscarPedido(id: number): Promise<Pedido | null> {
-  await new Promise((resolver) => setTimeout(resolver, 300))
-  return lerPedidos().find((pedido) => pedido.id === id) ?? null
+  try {
+    return await chamarApi<Pedido>(`/pedidos/${id}`)
+  } catch (erro) {
+    // 404 não é "falha": só quer dizer que o pedido não existe.
+    // Qualquer outro erro (API desligada, por exemplo) continua subindo.
+    if (erro instanceof ErroApi && erro.status === 404) return null
+    throw erro
+  }
+}
+
+/**
+ * Fica "na linha" com a API: aoMudar é chamado NA HORA em que o pedido
+ * muda de status no painel (GET /pedidos/:id/eventos, canal aberto).
+ * Devolve a função que desliga o canal.
+ */
+export function ouvirPedido(
+  id: number,
+  aoMudar: (pedido: Pedido) => void,
+  aoMudarSituacao: (situacao: SituacaoCanal) => void,
+): () => void {
+  return ouvirCanal<Pedido>(`${URL_API}/pedidos/${id}/eventos`, 'pedido', aoMudar, aoMudarSituacao)
 }

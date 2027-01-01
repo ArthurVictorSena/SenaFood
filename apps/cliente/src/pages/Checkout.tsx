@@ -13,12 +13,14 @@ import { ArrowLeft, Banknote, CreditCard, LoaderCircle, MapPin, QrCode, Receipt,
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router'
+import { useFuncionamento } from '../hooks/useFuncionamento'
 import { useRolarParaTopo } from '../hooks/useRolarParaTopo'
 import { buscarEnderecoPorCep } from '../services/cep'
-import { calcularTaxaEntrega } from '../services/entrega'
+import { estimarTaxaEntrega } from '../services/entrega'
 import { criarPedido } from '../services/pedidos'
 import { restaurante } from '../services/restaurante'
-import { calcularSubtotal, useCarrinho } from '../store/carrinho'
+import { AvisoEsgotados } from '../components/AvisoEsgotados'
+import { calcularSubtotal, itensEsgotados, useCarrinho } from '../store/carrinho'
 
 const OPCOES_PAGAMENTO: { valor: FormaPagamento; rotulo: string; descricao: string; icone: ReactNode }[] = [
   { valor: 'PIX', rotulo: 'Pix', descricao: 'Pague na entrega pelo QR Code', icone: <QrCode size={20} /> },
@@ -32,10 +34,13 @@ export function Checkout() {
   const itens = useCarrinho((estado) => estado.itens)
   const limpar = useCarrinho((estado) => estado.limpar)
   const abrirCarrinho = useCarrinho((estado) => estado.abrir)
+  const funcionamento = useFuncionamento()
 
   const [buscandoCep, setBuscandoCep] = useState(false)
   const [avisoCep, setAvisoCep] = useState<string | null>(null)
-  const [erroEnvio, setErroEnvio] = useState(false)
+  // A mensagem de erro do envio (null = sem erro). Vem pronta da API,
+  // como "O pedido mínimo é de R$ 20,00" ou "Batata Frita está esgotado".
+  const [erroEnvio, setErroEnvio] = useState<string | null>(null)
 
   // ---------- O formulário (React Hook Form) ----------
   // register: liga um <input> ao formulário
@@ -68,6 +73,7 @@ export function Checkout() {
   // useWatch "observa" campos: quando eles mudam, a tela se atualiza
   const cep = useWatch({ control, name: 'cep' })
   const bairro = useWatch({ control, name: 'bairro' })
+  const cidade = useWatch({ control, name: 'cidade' })
   const pagamento = useWatch({ control, name: 'pagamento' })
 
   // ---------- Busca automática do endereço pelo CEP ----------
@@ -112,28 +118,32 @@ export function Checkout() {
 
   // ---------- Valores do resumo ----------
   const subtotal = calcularSubtotal(itens)
-  const entrega = bairro.trim().length >= 2 ? calcularTaxaEntrega(bairro) : null
+  // Estimativa: o valor final é calculado pela API ao receber o pedido
+  const entrega = bairro.trim().length >= 2 ? estimarTaxaEntrega(bairro, cidade) : null
   const total = subtotal + (entrega?.taxaCentavos ?? 0)
   const faltaParaMinimo = restaurante.pedidoMinimoCentavos - subtotal
+  // Itens que o painel esgotou enquanto a pessoa preenchia o formulário
+  const esgotados = itensEsgotados(itens)
 
   // ---------- Envio ----------
   // Só é chamada se o Zod aprovar TODOS os campos
   async function enviarPedido(dados: DadosEntrega) {
-    if (faltaParaMinimo > 0 || !entrega) return
-    setErroEnvio(false)
+    if (faltaParaMinimo > 0 || esgotados.length > 0 || !entrega) return
+    setErroEnvio(null)
 
     try {
       const pedido = await criarPedido({
         // troco só faz sentido para pagamento em dinheiro
         cliente: { ...dados, trocoPara: dados.pagamento === 'DINHEIRO' ? dados.trocoPara : undefined },
-        itens,
-        taxaEntregaCentavos: entrega.taxaCentavos,
+        // Só o ID e a quantidade de cada produto: o preço a API pega do cardápio dela
+        itens: itens.map((item) => ({ produtoId: item.produto.id, quantidade: item.quantidade })),
       })
       // replace: true → o "voltar" do navegador não retorna para um checkout já enviado
       navigate(`/pedido/${pedido.id}`, { replace: true })
       limpar()
-    } catch {
-      setErroEnvio(true)
+    } catch (erro) {
+      // A API explica o motivo da recusa; se nem chegou nela, vem a mensagem de conexão
+      setErroEnvio(erro instanceof Error ? erro.message : 'Não foi possível enviar o pedido. Tente novamente.')
     }
   }
 
@@ -188,7 +198,7 @@ export function Checkout() {
                 type="tel"
                 inputMode="numeric"
                 autoComplete="tel"
-                placeholder="(11) 98765-4321"
+                placeholder="(11) 90000-0000"
                 erro={errors.telefone?.message}
                 {...registroTelefone}
                 onChange={(evento) => {
@@ -333,6 +343,7 @@ export function Checkout() {
                 <li key={item.produto.id} className="flex justify-between gap-3">
                   <span className="text-stone-600">
                     <span className="font-medium text-stone-900">{item.quantidade}×</span> {item.produto.nome}
+                    {!item.produto.disponivel && <span className="ml-1.5 text-xs font-medium text-red-600">(esgotado)</span>}
                   </span>
                   <span className="shrink-0 text-stone-900">
                     {formatarPreco(item.produto.precoCentavos * item.quantidade)}
@@ -363,6 +374,16 @@ export function Checkout() {
               </div>
             </dl>
 
+            {/* Fora do horário: num restaurante real o pedido seria recusado. Como é uma
+                demonstração (o recrutador pode abrir o site às 10h da manhã), só avisamos,
+                o mesmo critério da taxa padrão para bairros fora da área. */}
+            {!funcionamento.aberto && (
+              <p className="rounded-lg bg-stone-50 px-3 py-2 text-xs text-stone-600">
+                <strong className="font-medium text-stone-800">Estamos fechados agora</strong> ({funcionamento.aviso.toLowerCase()}).
+                Como este site é uma demonstração, você pode fazer o pedido mesmo assim.
+              </p>
+            )}
+
             {faltaParaMinimo > 0 && (
               <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
                 Faltam <strong>{formatarPreco(faltaParaMinimo)}</strong> para o pedido mínimo de{' '}
@@ -370,13 +391,17 @@ export function Checkout() {
               </p>
             )}
 
+            {/* "Editar itens" (acima) abre o carrinho, onde dá para remover */}
+            {esgotados.length > 0 && <AvisoEsgotados esgotados={esgotados} />}
+
             {erroEnvio && (
-              <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
-                Não foi possível enviar o pedido. Tente novamente.
+              // role="alert": leitores de tela anunciam a mensagem assim que ela aparece
+              <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
+                {erroEnvio}
               </p>
             )}
 
-            <Botao type="submit" className="w-full" disabled={isSubmitting || faltaParaMinimo > 0}>
+            <Botao type="submit" className="w-full" disabled={isSubmitting || faltaParaMinimo > 0 || esgotados.length > 0}>
               {isSubmitting ? (
                 <>
                   <LoaderCircle size={18} className="animate-spin" /> Enviando pedido...

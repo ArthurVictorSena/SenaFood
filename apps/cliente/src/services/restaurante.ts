@@ -1,4 +1,4 @@
-import { fotoPexels } from './imagens'
+import { DESCRICAO_HORARIO, fotoPexels, PEDIDO_MINIMO_CENTAVOS } from '@senafood/shared'
 
 // =============================================================
 // DADOS DO RESTAURANTE — provisórios, até a API existir.
@@ -11,7 +11,7 @@ export type Restaurante = {
   nome: string
   slogan: string
   capaUrl: string
-  aberto: boolean // no futuro: botão "abrir/fechar loja" no painel admin
+  // "Aberto/Fechado" não fica aqui: é calculado pelo horário (hook useFuncionamento)
   horario: string
   tempoEntrega: string
   taxaEntregaMinimaCentavos: number
@@ -26,11 +26,12 @@ export const restaurante: Restaurante = {
   nome: 'SenaFood Burgers',
   slogan: 'Hambúrgueres artesanais, feitos na hora com blend da casa.',
   capaUrl: fotoPexels(37358770, 1600, 560),
-  aberto: true,
-  horario: 'Ter a Dom, 18h às 23h',
+  // O texto vem junto da regra do horário (pacote compartilhado), para não divergir
+  horario: DESCRICAO_HORARIO,
   tempoEntrega: '30–45 min',
   taxaEntregaMinimaCentavos: 500,
-  pedidoMinimoCentavos: 2000,
+  // Vem do pacote compartilhado: o MESMO valor que a API usa para recusar pedidos pequenos
+  pedidoMinimoCentavos: PEDIDO_MINIMO_CENTAVOS,
   avaliacao: 4.8,
   totalAvaliacoes: 320,
   destaquesIds: [10, 2, 14], // Combo Sena, Duplo Bacon, Sena Completo

@@ -27,6 +27,12 @@ type EstadoCarrinho = {
   limpar: () => void
   abrir: () => void
   fechar: () => void
+
+  // O carrinho guarda uma CÓPIA de cada produto (com o preço). Quando o
+  // painel muda o preço ou esgota um produto, estas funções trocam a cópia
+  // velha pela atual, para o cliente nunca ver um valor e pagar outro.
+  sincronizarComCardapio: (produtos: Produto[]) => void
+  atualizarProduto: (produto: Produto) => void
 }
 
 // Função auxiliar: devolve uma lista nova com a quantidade de UM item alterada.
@@ -66,6 +72,24 @@ export const useCarrinho = create<EstadoCarrinho>()(
 
       abrir: () => set({ aberto: true }),
       fechar: () => set({ aberto: false }),
+
+      // Com o cardápio inteiro (ao abrir o site, ou ao reconectar com a API).
+      // Também corrige um carrinho antigo salvo no navegador há dias.
+      // flatMap: cada item vira [item atualizado] ou [] (se o produto
+      // saiu do cardápio, o item some do carrinho).
+      sincronizarComCardapio: (produtos) =>
+        set((estado) => ({
+          itens: estado.itens.flatMap((item) => {
+            const atual = produtos.find((produto) => produto.id === item.produto.id)
+            return atual ? [{ ...item, produto: atual }] : []
+          }),
+        })),
+
+      // Com UM produto que acabou de ser editado no painel
+      atualizarProduto: (produto) =>
+        set((estado) => ({
+          itens: estado.itens.map((item) => (item.produto.id === produto.id ? { ...item, produto } : item)),
+        })),
     }),
     {
       name: 'senafood-carrinho', // nome da "gaveta" no localStorage
@@ -84,4 +108,9 @@ export function contarItens(itens: ItemCarrinho[]): number {
 // Soma preço × quantidade de cada item, em centavos
 export function calcularSubtotal(itens: ItemCarrinho[]): number {
   return itens.reduce((soma, item) => soma + item.produto.precoCentavos * item.quantidade, 0)
+}
+
+// Itens que esgotaram DEPOIS de entrar no carrinho (a API recusaria o pedido)
+export function itensEsgotados(itens: ItemCarrinho[]): ItemCarrinho[] {
+  return itens.filter((item) => !item.produto.disponivel)
 }

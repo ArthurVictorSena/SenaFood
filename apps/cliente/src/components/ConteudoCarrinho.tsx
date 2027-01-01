@@ -4,7 +4,8 @@ import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useNavigate } from 'react-router'
 import { restaurante } from '../services/restaurante'
-import { calcularSubtotal, useCarrinho, type ItemCarrinho } from '../store/carrinho'
+import { calcularSubtotal, itensEsgotados, useCarrinho, type ItemCarrinho } from '../store/carrinho'
+import { AvisoEsgotados } from './AvisoEsgotados'
 import { ImagemProduto } from './ImagemProduto'
 
 // =============================================================
@@ -37,6 +38,9 @@ export function ConteudoCarrinho({ onVoltarAoCardapio }: Props) {
 
   const subtotal = calcularSubtotal(itens)
   const faltaParaMinimo = restaurante.pedidoMinimoCentavos - subtotal
+  // Produtos que esgotaram DEPOIS de entrar no carrinho (o painel pausou):
+  // a API recusaria o pedido, então o botão fica bloqueado até remover
+  const esgotados = itensEsgotados(itens)
 
   return (
     <>
@@ -67,8 +71,10 @@ export function ConteudoCarrinho({ onVoltarAoCardapio }: Props) {
           <p className="text-xs text-stone-500">A taxa de entrega é calculada no próximo passo.</p>
         )}
 
-        {/* Bloqueado enquanto não atingir o pedido mínimo */}
-        <Botao className="w-full" disabled={faltaParaMinimo > 0} onClick={irParaCheckout}>
+        {esgotados.length > 0 && <AvisoEsgotados esgotados={esgotados} />}
+
+        {/* Bloqueado enquanto não atingir o pedido mínimo ou tiver item esgotado */}
+        <Botao className="w-full" disabled={faltaParaMinimo > 0 || esgotados.length > 0} onClick={irParaCheckout}>
           Finalizar pedido
         </Botao>
         <button
@@ -88,6 +94,7 @@ function LinhaItem({ item }: { item: ItemCarrinho }) {
   const diminuir = useCarrinho((estado) => estado.diminuir)
   const remover = useCarrinho((estado) => estado.remover)
   const { produto, quantidade } = item
+  const esgotado = !produto.disponivel
 
   return (
     <motion.li
@@ -110,7 +117,13 @@ function LinhaItem({ item }: { item: ItemCarrinho }) {
             {formatarPreco(produto.precoCentavos * quantidade)}
           </span>
         </div>
-        <span className="text-sm text-stone-500">{formatarPreco(produto.precoCentavos)} cada</span>
+        {esgotado ? (
+          <span className="w-fit rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">
+            Esgotado
+          </span>
+        ) : (
+          <span className="text-sm text-stone-500">{formatarPreco(produto.precoCentavos)} cada</span>
+        )}
 
         <div className="mt-2 flex items-center justify-between gap-2">
           {/* Controle de quantidade: − 2 + */}
@@ -128,7 +141,8 @@ function LinhaItem({ item }: { item: ItemCarrinho }) {
             </span>
             <button
               onClick={() => aumentar(produto.id)}
-              className="rounded-r-lg p-1.5 text-stone-600 transition hover:bg-stone-100"
+              disabled={esgotado} // não dá para pedir mais de algo que acabou
+              className="rounded-r-lg p-1.5 text-stone-600 transition hover:bg-stone-100 disabled:opacity-40 disabled:hover:bg-transparent"
               aria-label={`Aumentar ${produto.nome}`}
             >
               <Plus size={16} />

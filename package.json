@@ -7,8 +7,13 @@
     "packages/*"
   ],
   "scripts": {
+    "dev": "concurrently --names api,cliente,admin --prefix-colors blue,green,magenta \"npm run dev:api\" \"npm run dev:cliente\" \"npm run dev:admin\"",
+    "dev:api": "npm run dev --workspace=apps/api",
     "dev:cliente": "npm run dev --workspace=apps/cliente",
     "dev:admin": "npm run dev --workspace=apps/admin",
     "build": "npm run build --workspaces --if-present"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
   }
 }

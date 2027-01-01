@@ -1,0 +1,24 @@
+{
+  "name": "@senafood/api",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "API do SenaFood: recebe os pedidos do site e entrega ao painel (dados só na memória)",
+  "scripts": {
+    "dev": "tsx watch src/servidor.ts",
+    "start": "tsx src/servidor.ts",
+    "build": "tsc --noEmit",
+    "lint": "oxlint"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.13",
+    "@senafood/shared": "*",
+    "hono": "^5.0.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "oxlint": "^1.97.0",
+    "tsx": "^4.23.16",
+    "typescript": "~7.0.2"
+  }
+}
