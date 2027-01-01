@@ -10,13 +10,13 @@ São três aplicações que conversam entre si: o **site do cliente**, o **paine
 
 ## Sobre o projeto
 
-Criei este projeto para o meu **portfólio**. Escolhi um cardápio online porque é uma ideia simples de entender, mas com problemas reais para resolver: preço, taxa de entrega, status do pedido e duas telas que precisam estar sempre em sincronia.
+Fiz esse projeto para testar o **vibe coding** com o Claude. Comecei no Opus 5.5 e, quando saiu a atualização, continuei no 5.6, então ele passou pelas duas versões.
 
-Ele também serviu para eu continuar testando o **vibe coding**, que é desenvolver em conversa com uma IA. Conto como foi em [Uso de IA no desenvolvimento](#uso-de-ia-no-desenvolvimento).
+Também foi um jeito de testar essa linha mais low code, de escrever menos código na mão, e de entender um pouco de algumas plataformas e do Node. Escolhi um cardápio online e ele acabou entrando no meu portfólio.
 
 Algumas decisões que tomei pelo caminho:
 
-- **Sem banco de dados**, para o projeto ficar no ar sem manutenção
+- **Sem banco de dados**, para não precisar me preocupar com criação e configuração e agilizar o desenvolvimento
 - **Atualização em tempo real (SSE)**, porque a primeira versão, que consultava a API a cada 5 segundos, parecia lenta
 - **Painel sem login por enquanto**, já que todos os dados são fictícios
 - **Pedidos liberados fora do horário**, para quem estiver avaliando conseguir testar a qualquer hora
@@ -92,7 +92,7 @@ A primeira versão usava **polling**: a página perguntava à API a cada 5 segun
 > **Custo:** exige um servidor sempre ligado (não funciona em serverless). Com mais de uma instância da API, os avisos precisariam de um pub/sub compartilhado (Redis ou `LISTEN/NOTIFY` do PostgreSQL).
 
 ### Sem banco de dados, de propósito
-Os pedidos ficam **na memória da API**. Ao reiniciar, ela volta com 8 pedidos de exemplo, para o painel nunca abrir vazio numa demonstração. A escolha foi feita para o projeto continuar no ar sem manutenção: planos gratuitos de banco de dados costumam hibernar, pausar ou mudar de regra. O acesso aos dados fica isolado num **repositório** (`apps/api/src/dados/pedidos.ts`), então trocar a memória por um banco é mudar esse arquivo, e as rotas continuam iguais.
+Os pedidos ficam **na memória da API**. Ao reiniciar, ela volta com 8 pedidos de exemplo, para o painel nunca abrir vazio numa demonstração. A escolha foi feita para agilizar o desenvolvimento: sem criar, configurar e hospedar um banco, sobrou tempo para o resto do projeto. O acesso aos dados fica isolado num **repositório** (`apps/api/src/dados/pedidos.ts`), então trocar a memória por um banco é mudar esse arquivo, e as rotas continuam iguais.
 
 ### O número do pedido é dado na hora de salvar
 O número sequencial (#1009, #1010…) é definido **no mesmo instante em que o pedido é guardado**, como o auto incremento de um banco de dados. Se fosse escolhido antes, durante a espera pelo ViaCEP, dois pedidos simultâneos poderiam receber o mesmo número.
@@ -211,7 +211,7 @@ O projeto foi desenvolvido com o **[Claude Code](https://claude.com/claude-code)
 - Conferir a documentação das bibliotecas, que estão em versões muito recentes, em vez de supor como elas funcionam
 
 **Papel do autor**
-- Definir o produto e tomar as decisões. Por exemplo: não usar banco de dados, para o projeto ficar no ar sem manutenção; trocar o polling por SSE ao perceber que o painel parecia lento; adiar o login do painel; não bloquear pedidos fora do horário, para quem avalia o projeto conseguir testar
+- Definir o produto e tomar as decisões. Por exemplo: não usar banco de dados, para agilizar o desenvolvimento; trocar o polling por SSE ao perceber que o painel parecia lento; adiar o login do painel; não bloquear pedidos fora do horário, para quem avalia o projeto conseguir testar
 - Testar cada tela no navegador e pedir os ajustes de uso e de visual
 - Revisar o que entrava no repositório
 
